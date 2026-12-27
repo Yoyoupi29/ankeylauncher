@@ -26,13 +26,24 @@ Built with Electron: HTML, CSS and JavaScript.
 
 3. The launcher window opens.
 
-## Make one file to double-click
+## Install it on Windows (setup EXE)
 
 ```
 npm run dist
 ```
 
-This makes `dist\AnkeyLauncher.exe`. It is one portable file: copy it to your desktop and double-click it. No Node.js needed on the PC that runs it.
+This makes `dist\AnkeyLauncher-Setup-0.2.0.exe`. Double-click it and follow the steps. The installer puts Ankey Launcher on your PC, adds a desktop shortcut and a Start menu entry, and adds "Ankey Launcher" to Apps in Windows Settings so you can uninstall it later. You do not need Node.js after the install.
+
+To make a single file with no install instead, run `npm run dist:portable`. It makes `dist\AnkeyLauncher.exe`.
+
+## Get the installer from GitHub
+
+GitHub builds the installer for you in the cloud on a Windows machine (file `.github/workflows/build-windows.yml`):
+
+- **Pull request or `main` branch:** open the **Actions** tab, click the latest **Build Windows installer** run, then download **AnkeyLauncher-Setup** under **Artifacts**. Unzip it and run the `.exe` inside.
+- **Release:** create a tag that starts with `v` (for example `v0.2.0`) on GitHub under **Releases > Draft a new release**. The workflow attaches `AnkeyLauncher-Setup-0.2.0.exe` to that release, so anyone can download it from the Releases page.
+
+The build has no code-signing certificate, so Windows SmartScreen can show a warning on first run ("More info" then "Run anyway").
 
 ## Run the tests
 

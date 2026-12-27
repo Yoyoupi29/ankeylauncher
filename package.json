@@ -3,12 +3,14 @@
   "productName": "Ankey Launcher",
   "version": "0.2.0",
   "description": "A clean launcher for the games and apps on your PC",
+  "author": "Yoyoupi29",
   "main": "main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
     "test": "node --test",
-    "dist": "electron-builder --win portable"
+    "dist": "electron-builder --win nsis",
+    "dist:portable": "electron-builder --win portable"
   },
   "devDependencies": {
     "electron": "45.8.2",
@@ -24,15 +26,26 @@
       "app/**",
       "package.json"
     ],
+    "directories": {
+      "buildResources": "build"
+    },
     "win": {
-      "target": "portable"
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "artifactName": "AnkeyLauncher-Setup-${version}.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Ankey Launcher",
+      "uninstallDisplayName": "Ankey Launcher",
+      "deleteAppDataOnUninstall": false
     },
     "portable": {
       "artifactName": "AnkeyLauncher.exe"
     }
-  },
-  "allowScripts": {
-    "electron@45.8.2": true,
-    "electron-winstaller@5.4.0": true
   }
 }
