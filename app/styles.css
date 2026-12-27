@@ -750,3 +750,119 @@ main {
     width: 190px;
   }
 }
+
+/* ---------- settings and updates ---------- */
+
+.topbar-btn {
+  margin-left: auto;
+  position: relative;
+  -webkit-app-region: no-drag;
+}
+.topbar-btn.has-update::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 2px #0d1018;
+}
+
+/* On Windows the native window buttons sit at the right end of the top bar. */
+html[data-platform="win32"] .topbar {
+  padding-right: 148px;
+}
+
+.settings-modal {
+  width: min(540px, 100%);
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 0 18px;
+}
+.setting-text {
+  flex: 1;
+  min-width: 0;
+}
+.setting-title {
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.setting-desc {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.switch {
+  flex: none;
+  width: 46px;
+  height: 26px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  transition: background 0.16s, border-color 0.16s;
+}
+.switch .knob {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  transition: transform 0.16s, background 0.16s;
+}
+.switch[aria-checked="true"] {
+  border-color: transparent;
+  background: linear-gradient(135deg, #8b5cf6, #6d4df6 55%, #22d3ee 140%);
+}
+.switch[aria-checked="true"] .knob {
+  transform: translateX(20px);
+  background: #fff;
+}
+.switch:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.update-box {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+.update-status {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text);
+}
+.update-status.muted {
+  color: var(--muted);
+}
+.update-status.good {
+  color: #86efac;
+}
+.update-status.bad {
+  color: #fecaca;
+}
+.progress {
+  margin-top: 10px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+.progress-bar {
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #8b5cf6, #22d3ee);
+  transition: width 0.2s ease;
+}

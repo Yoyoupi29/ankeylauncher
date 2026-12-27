@@ -5,11 +5,24 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { scanExes, defaultName } = require('./lib/scan');
+const { readSettings, writeSettings } = require('./lib/settings');
+const { createUpdater } = require('./lib/updater');
 
 let mainWindow = null;
+let updater = null;
 
 function libraryFile() {
   return path.join(app.getPath('userData'), 'library.json');
+}
+
+function settingsFile() {
+  return path.join(app.getPath('userData'), 'settings.json');
+}
+
+function sendToWindows(channel, payload) {
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (!win.isDestroyed()) win.webContents.send(channel, payload);
+  }
 }
 
 function isFile(p) {
@@ -145,6 +158,27 @@ function registerIpc() {
     if (!fs.existsSync(dir)) return 'That folder was not found.';
     return shell.openPath(dir);
   });
+
+  ipcMain.handle('settings:get', () => ({
+    settings: readSettings(settingsFile()),
+    version: app.getVersion(),
+  }));
+
+  ipcMain.handle('settings:set-auto-update', async (_event, enabled) => {
+    const settings = writeSettings(settingsFile(), {
+      ...readSettings(settingsFile()),
+      autoUpdate: Boolean(enabled),
+    });
+    updater.applySettings(settings);
+    if (settings.autoUpdate && updater.getStatus().state !== 'downloaded') {
+      await updater.check();
+    }
+    return { settings, status: updater.getStatus() };
+  });
+
+  ipcMain.handle('update:status', () => updater.getStatus());
+  ipcMain.handle('update:check', () => updater.check());
+  ipcMain.handle('update:install', () => updater.install());
 }
 
 function createWindow() {
@@ -196,11 +230,18 @@ if (!gotLock) {
   });
 
   app.whenReady().then(() => {
+    updater = createUpdater({ app, send: sendToWindows });
     registerIpc();
     createWindow();
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
+    const settings = readSettings(settingsFile());
+    updater.applySettings(settings);
+    if (settings.autoUpdate) {
+      // Wait a moment so the window opens fast.
+      setTimeout(() => updater.check(), 3000);
+    }
   });
 
   app.on('window-all-closed', () => {

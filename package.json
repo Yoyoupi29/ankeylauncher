@@ -1,7 +1,7 @@
 {
   "name": "ankeylauncher",
   "productName": "Ankey Launcher",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A clean launcher for the games and apps on your PC",
   "author": "Yoyoupi29",
   "main": "main.js",
@@ -9,8 +9,8 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test",
-    "dist": "electron-builder --win nsis",
-    "dist:portable": "electron-builder --win portable"
+    "dist": "electron-builder --win nsis --publish never",
+    "dist:portable": "electron-builder --win portable --publish never"
   },
   "devDependencies": {
     "electron": "45.8.2",
@@ -29,6 +29,14 @@
     "directories": {
       "buildResources": "build"
     },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Yoyoupi29",
+        "repo": "ankeylauncher",
+        "releaseType": "release"
+      }
+    ],
     "win": {
       "target": "nsis",
       "icon": "build/icon.ico"
@@ -47,5 +55,8 @@
     "portable": {
       "artifactName": "AnkeyLauncher.exe"
     }
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
   }
 }

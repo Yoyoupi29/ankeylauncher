@@ -23,6 +23,12 @@
       </span>
       <span class="brand-name">Ankey <span>Launcher</span></span>
     </div>
+    <button id="settingsBtn" class="icon-btn topbar-btn" title="Settings" aria-label="Settings" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+        <circle cx="12" cy="12" r="3"/>
+      </svg>
+    </button>
   </header>
 
   <main>
@@ -87,6 +93,41 @@
       <div class="modal-foot">
         <button id="cancelBtn" class="btn ghost">Cancel</button>
         <button id="confirmBtn" class="btn primary">Add to library</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="settingsOverlay" class="overlay hidden">
+    <div class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-head">
+        <div class="modal-heading">
+          <h2 id="settingsTitle">Settings</h2>
+          <p id="settingsVersion" class="modal-folder">Ankey Launcher</p>
+        </div>
+        <button id="settingsClose" class="icon-btn" title="Close" aria-label="Close" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-row">
+          <div class="setting-text">
+            <div class="setting-title" id="autoUpdateLabel">Update automatically</div>
+            <p class="setting-desc">Check GitHub for a new release when the launcher starts. It downloads the release and installs it when you quit.</p>
+          </div>
+          <button id="autoUpdateToggle" class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="autoUpdateLabel">
+            <span class="knob"></span>
+          </button>
+        </div>
+        <div class="update-box">
+          <p id="updateStatus" class="update-status muted">Ankey Launcher checks GitHub Releases for a new version.</p>
+          <div id="updateProgress" class="progress hidden" aria-hidden="true"><div id="updateBar" class="progress-bar"></div></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="checkUpdateBtn" class="btn ghost" type="button">Check for updates</button>
+        <button id="installUpdateBtn" class="btn primary hidden" type="button">Restart and update</button>
       </div>
     </div>
   </div>

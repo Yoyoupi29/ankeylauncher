@@ -35,7 +35,32 @@ function createMockApi() {
     { name: 'Blender 4.2', folder: 'C:\\Program Files\\Blender Foundation\\Blender 4.2', exe: 'C:\\Program Files\\Blender Foundation\\Blender 4.2\\blender.exe', exists: true, icon: null },
   ];
   const clone = (list) => list.map((e) => ({ ...e }));
+  let settings = { autoUpdate: true };
+  let update = { state: 'idle', version: null, percent: 0, message: '', current: '0.3.0', packaged: false };
+  let updateListener = null;
+  const timers = [];
+  const emit = (next) => {
+    update = { ...update, ...next };
+    if (updateListener) updateListener({ ...update });
+  };
+  function simulateCheck() {
+    timers.forEach(clearTimeout);
+    timers.length = 0;
+    emit({ state: 'checking', percent: 0, message: '' });
+    timers.push(
+      setTimeout(() => {
+        emit({ state: 'downloading', version: '0.3.1', percent: 0 });
+        [18, 41, 67, 92].forEach((percent, i) => {
+          timers.push(
+            setTimeout(() => emit({ state: 'downloading', version: '0.3.1', percent }), 500 + i * 350),
+          );
+        });
+        timers.push(setTimeout(() => emit({ state: 'downloaded', version: '0.3.1', percent: 100 }), 2100));
+      }, 500),
+    );
+  }
   return {
+    platform: 'win32',
     load: async () => clone(lib),
     pickFolder: async () => ({
       folder: 'D:\\Games\\Terraria',
@@ -54,6 +79,24 @@ function createMockApi() {
     },
     launch: async () => ({ ok: true }),
     openFolder: async () => '',
+    getSettings: async () => ({ settings: { ...settings }, version: '0.3.0' }),
+    setAutoUpdate: async (enabled) => {
+      settings = { ...settings, autoUpdate: Boolean(enabled) };
+      if (settings.autoUpdate) simulateCheck();
+      return { settings: { ...settings }, status: { ...update } };
+    },
+    updateStatus: async () => ({ ...update }),
+    onUpdateStatus: (callback) => {
+      updateListener = callback;
+      return () => {
+        updateListener = null;
+      };
+    },
+    checkForUpdates: async () => {
+      simulateCheck();
+      return { ...update };
+    },
+    installUpdate: async () => update.state === 'downloaded',
   };
 }
 
@@ -73,11 +116,25 @@ const confirmBtn = document.getElementById('confirmBtn');
 const cancelBtn = document.getElementById('cancelBtn');
 const modalCloseBtn = document.getElementById('modalClose');
 const toastEl = document.getElementById('toast');
+const settingsBtn = document.getElementById('settingsBtn');
+const settingsOverlayEl = document.getElementById('settingsOverlay');
+const settingsCloseBtn = document.getElementById('settingsClose');
+const settingsVersionEl = document.getElementById('settingsVersion');
+const autoUpdateToggle = document.getElementById('autoUpdateToggle');
+const updateStatusEl = document.getElementById('updateStatus');
+const updateProgressEl = document.getElementById('updateProgress');
+const updateBarEl = document.getElementById('updateBar');
+const checkUpdateBtn = document.getElementById('checkUpdateBtn');
+const installUpdateBtn = document.getElementById('installUpdateBtn');
 
 let entries = [];
 let modal = null;
 let search = '';
 let toastTimer = null;
+let settings = { autoUpdate: true };
+let update = { state: 'idle', version: null, percent: 0, message: '' };
+let appVersion = '';
+let settingsOpen = false;
 
 function esc(value) {
   return String(value ?? '')
@@ -324,6 +381,122 @@ async function confirmAdd() {
   }
 }
 
+/* ---------- settings and updates ---------- */
+
+function updateText(status) {
+  const version = status.current || appVersion;
+  switch (status.state) {
+    case 'checking':
+      return 'Checking GitHub for a new version...';
+    case 'downloading':
+      return status.version
+        ? `Downloading v${status.version}... ${status.percent ?? 0}%`
+        : 'Downloading the new version...';
+    case 'downloaded': {
+      const extra = settings.autoUpdate ? ' It also installs by itself when you quit.' : '';
+      return `Version v${status.version} is ready. Press "Restart and update" to install it now.${extra}`;
+    }
+    case 'latest':
+      return `You have the newest version${version ? ` (v${version})` : ''}.`;
+    case 'dev':
+      return 'Updates work in the installed app only. This test version does not check GitHub.';
+    case 'error':
+      return status.message || 'Could not check for updates.';
+    default:
+      return 'Ankey Launcher checks GitHub Releases for a new version.';
+  }
+}
+
+function updateKind(status) {
+  if (status.state === 'error') return 'bad';
+  if (status.state === 'downloaded' || status.state === 'latest') return 'good';
+  if (status.state === 'checking' || status.state === 'downloading') return '';
+  return 'muted';
+}
+
+function renderSettings() {
+  const version = appVersion || update.current || '';
+  settingsVersionEl.textContent = version ? `Ankey Launcher v${version}` : 'Ankey Launcher';
+  autoUpdateToggle.setAttribute('aria-checked', String(Boolean(settings.autoUpdate)));
+
+  updateStatusEl.textContent = updateText(update);
+  updateStatusEl.className = `update-status ${updateKind(update)}`.trim();
+
+  const downloading = update.state === 'downloading';
+  updateProgressEl.classList.toggle('hidden', !downloading);
+  updateBarEl.style.width = `${downloading ? update.percent || 0 : 0}%`;
+
+  const busy = update.state === 'checking' || downloading;
+  checkUpdateBtn.disabled = busy;
+  checkUpdateBtn.textContent = update.state === 'checking' ? 'Checking...' : 'Check for updates';
+  installUpdateBtn.classList.toggle('hidden', update.state !== 'downloaded');
+  settingsBtn.classList.toggle('has-update', update.state === 'downloaded');
+}
+
+function applyUpdateStatus(status) {
+  if (!status || typeof status !== 'object') return;
+  const before = update.state;
+  update = status;
+  if (status.state === 'downloaded' && before !== 'downloaded') {
+    toast(`Update v${status.version} is ready. Open Settings to restart.`);
+  }
+  renderSettings();
+}
+
+function openSettings() {
+  settingsOpen = true;
+  settingsOverlayEl.classList.remove('hidden');
+  renderSettings();
+}
+
+function closeSettings() {
+  settingsOpen = false;
+  settingsOverlayEl.classList.add('hidden');
+}
+
+async function toggleAutoUpdate() {
+  const next = !settings.autoUpdate;
+  autoUpdateToggle.disabled = true;
+  try {
+    const result = await api.setAutoUpdate(next);
+    if (result?.settings) settings = result.settings;
+    toast(next ? 'Automatic updates are on' : 'Automatic updates are off');
+    if (result?.status) applyUpdateStatus(result.status);
+  } catch (err) {
+    toast(errorText(err), 'error');
+  }
+  autoUpdateToggle.disabled = false;
+  renderSettings();
+}
+
+async function checkForUpdates() {
+  checkUpdateBtn.disabled = true;
+  checkUpdateBtn.textContent = 'Checking...';
+  try {
+    const status = await api.checkForUpdates();
+    if (status) applyUpdateStatus(status);
+  } catch (err) {
+    toast(errorText(err), 'error');
+  }
+  renderSettings();
+}
+
+async function installUpdate() {
+  installUpdateBtn.disabled = true;
+  try {
+    const started = await api.installUpdate();
+    if (started) {
+      toast('Installing the update...');
+    } else {
+      installUpdateBtn.disabled = false;
+      toast('The update is not ready yet.', 'error');
+    }
+  } catch (err) {
+    installUpdateBtn.disabled = false;
+    toast(errorText(err), 'error');
+  }
+}
+
 /* ---------- events ---------- */
 
 gridEl.addEventListener('click', (event) => {
@@ -358,8 +531,18 @@ modalCloseBtn.addEventListener('click', closeModal);
 overlayEl.addEventListener('click', (event) => {
   if (event.target === overlayEl) closeModal();
 });
+settingsBtn.addEventListener('click', openSettings);
+settingsCloseBtn.addEventListener('click', closeSettings);
+settingsOverlayEl.addEventListener('click', (event) => {
+  if (event.target === settingsOverlayEl) closeSettings();
+});
+autoUpdateToggle.addEventListener('click', toggleAutoUpdate);
+checkUpdateBtn.addEventListener('click', checkForUpdates);
+installUpdateBtn.addEventListener('click', installUpdate);
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && modal) closeModal();
+  if (event.key !== 'Escape') return;
+  if (modal) closeModal();
+  else if (settingsOpen) closeSettings();
 });
 
 window.addEventListener('error', (event) => {
@@ -367,6 +550,22 @@ window.addEventListener('error', (event) => {
 });
 
 async function init() {
+  if (api.platform) document.documentElement.dataset.platform = api.platform;
+  if (api.onUpdateStatus) api.onUpdateStatus(applyUpdateStatus);
+  try {
+    const info = await api.getSettings();
+    if (info?.settings) settings = info.settings;
+    if (info?.version) appVersion = info.version;
+  } catch {
+    // Keep the defaults.
+  }
+  try {
+    const status = await api.updateStatus();
+    if (status) update = status;
+  } catch {
+    // Keep the idle status.
+  }
+  renderSettings();
   try {
     entries = await api.load();
   } catch (err) {
