@@ -1,0 +1,38 @@
+{
+  "name": "ankeylauncher",
+  "productName": "Ankey Launcher",
+  "version": "0.2.0",
+  "description": "A clean launcher for the games and apps on your PC",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "dist": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "net.ankey.launcher",
+    "productName": "Ankey Launcher",
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**",
+      "app/**",
+      "package.json"
+    ],
+    "win": {
+      "target": "portable"
+    },
+    "portable": {
+      "artifactName": "AnkeyLauncher.exe"
+    }
+  },
+  "allowScripts": {
+    "electron@45.8.2": true,
+    "electron-winstaller@5.4.0": true
+  }
+}

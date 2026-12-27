@@ -1,36 +1,49 @@
 # Ankey Launcher
 
-A small, fast game and app launcher for Windows, written in Rust.
+A clean launcher for the games and apps on your Windows PC. Pick the folder that holds the `.exe` file, and press **Play** to start it.
 
-You pick the folder that holds the `.exe` file. The launcher finds the `.exe` files in that folder and its subfolders. You choose one, give it a name, and it appears in your list. Click **Launch** to start it.
+Built with Electron: HTML, CSS and JavaScript.
 
 ## What it does
 
-- **Add folder...** opens a folder browser. Go to the folder, then click **Use this folder**.
-- The **Add app** window shows the `.exe` files it found. Pick one and edit the name if you like.
-- **Launch** starts the `.exe`. The working folder is the folder of the `.exe`.
-- **Remove** takes the entry out of your list.
-- If an `.exe` was moved or deleted, it shows in red and **Launch** is disabled.
-- The list is saved after each change, so it is there the next time you open the launcher.
+- **Add game** opens the Windows folder picker. The launcher finds the `.exe` files in that folder and its subfolders (up to 3 levels deep).
+- If there are several `.exe` files, you pick the right one and can edit the name.
+- **Play** starts the `.exe` with its own folder as the working folder. Double-click a card to start it too.
+- The card shows the real icon of the `.exe` on Windows. If there is no icon, it shows a colored tile with the first letter.
+- **Open folder** (the folder button) shows the game folder in File Explorer. The bin button removes the entry.
+- If an `.exe` was moved or deleted, the card shows **Missing** and **Play** is disabled.
+- The library is saved as JSON after each change: `%APPDATA%\Ankey Launcher\library.json`.
 
-## Build on Windows
+## Run it on Windows
 
-1. Install Rust from <https://rustup.rs>.
-2. Open a terminal in this folder and run:
+1. Install Node.js (LTS) from <https://nodejs.org>. Run the installer and click Next with the default options.
+2. Open the `ankeylauncher` folder in a terminal and run:
 
    ```
-   cargo build --release
+   npm install
+   npm start
    ```
 
-3. The program is `target\release\ankeylauncher.exe`. Copy it to any folder you like and run it.
+3. The launcher window opens.
 
-## Where the list is saved
+## Make one file to double-click
 
-- Windows: `%APPDATA%\ankeylauncher\library.json`
-- Linux: `~/.config/ankeylauncher/library.json`
+```
+npm run dist
+```
+
+This makes `dist\AnkeyLauncher.exe`. It is one portable file: copy it to your desktop and double-click it. No Node.js needed on the PC that runs it.
 
 ## Run the tests
 
 ```
-cargo test
+npm test
 ```
+
+## Files
+
+- `main.js` - Electron main process: window, folder picker, library file, starting the `.exe`
+- `preload.js` - small bridge between the window and the main process
+- `lib/scan.js` - finds `.exe` files in a folder
+- `app/` - the window: `index.html`, `styles.css`, `renderer.js`
+- `test/scan.test.js` - tests for the `.exe` scan
