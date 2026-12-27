@@ -40,8 +40,9 @@ To make a single file with no install instead, run `npm run dist:portable`. It m
 
 GitHub builds the installer for you in the cloud on a Windows machine (file `.github/workflows/build-windows.yml`):
 
-- **Pull request or `main` branch:** open the **Actions** tab, click the latest **Build Windows installer** run, then download **AnkeyLauncher-Setup** under **Artifacts**. Unzip it and run the `.exe` inside.
-- **Release:** create a tag that starts with `v` (for example `v0.2.0`) on GitHub under **Releases > Draft a new release**. The workflow attaches `AnkeyLauncher-Setup-0.2.0.exe` to that release, so anyone can download it from the Releases page.
+- **Direct download (easy):** every push to a branch builds the installer and puts it on the **Releases** page as **Ankey Launcher - latest build**. Open **Releases**, open that release, and download `AnkeyLauncher-Setup-0.2.0.exe` under **Assets**.
+- **Stable release:** on GitHub, go to **Releases > Draft a new release**, type a tag like `v0.2.0`, and publish. The workflow attaches the installer to that tagged release.
+- **Build details:** open the **Actions** tab, click the latest **Build Windows installer** run, then download **AnkeyLauncher-Setup** under **Artifacts**.
 
 The build has no code-signing certificate, so Windows SmartScreen can show a warning on first run ("More info" then "Run anyway").
 
