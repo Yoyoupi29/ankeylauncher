@@ -15,7 +15,12 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Get the code
-        uses: actions/checkout@v4
+        shell: pwsh
+        run: |
+          $archive = "$env:RUNNER_TEMP\src.tar.gz"
+          $url = "https://github.com/${{ github.repository }}/archive/${{ github.sha }}.tar.gz"
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          tar -xzf $archive --strip-components=1 -C .
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
