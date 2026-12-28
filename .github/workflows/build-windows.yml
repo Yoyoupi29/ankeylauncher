@@ -1,0 +1,78 @@
+name: Build Windows installer
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Get the code
+        shell: pwsh
+        run: |
+          $archive = "$env:RUNNER_TEMP\src.tar.gz"
+          $url = "https://github.com/${{ github.repository }}/archive/${{ github.sha }}.tar.gz"
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          tar -xzf $archive --strip-components=1 -C .
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Run the tests
+        run: npm test
+
+      - name: Build the installer
+        run: npm run dist
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnkeyLauncher-Setup
+          path: |
+            dist/*.exe
+            dist/latest.yml
+          if-no-files-found: error
+
+      - name: Put the installer on the Releases page
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'latest' }}
+          name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'Ankey Launcher - latest build' }}
+          target_commitish: ${{ github.sha }}
+          prerelease: false
+          overwrite_files: true
+          files: |
+            dist/*.exe
+            dist/latest.yml
+          generate_release_notes: true
+
+      - name: Remove old files from the latest release
+        if: github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "latest"
+          $assets = gh release view $tag --repo "${{ github.repository }}" --json assets --jq ".assets[].name" 2>$null
+          if ($LASTEXITCODE -ne 0) { exit 0 }
+          $keep = Get-ChildItem dist -File | ForEach-Object { $_.Name }
+          foreach ($name in $assets) {
+            if ($keep -notcontains $name) {
+              Write-Host "Remove old file: $name"
+              gh release delete-asset $tag $name --repo "${{ github.repository }}" --yes
+            }
+          }
