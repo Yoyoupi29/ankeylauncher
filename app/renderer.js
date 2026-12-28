@@ -79,6 +79,11 @@ function createMockApi() {
     },
     launch: async () => ({ ok: true }),
     openFolder: async () => '',
+    getLinks: async () => [
+      { label: 'Steam', url: 'https://store.steampowered.com/' },
+      { label: 'Epic Games Store', url: 'https://store.epicgames.com/' },
+    ],
+    openLink: async () => '',
     getSettings: async () => ({ settings: { ...settings }, version: '0.3.0' }),
     setAutoUpdate: async (enabled) => {
       settings = { ...settings, autoUpdate: Boolean(enabled) };
@@ -126,6 +131,10 @@ const updateProgressEl = document.getElementById('updateProgress');
 const updateBarEl = document.getElementById('updateBar');
 const checkUpdateBtn = document.getElementById('checkUpdateBtn');
 const installUpdateBtn = document.getElementById('installUpdateBtn');
+const downloadsEl = document.getElementById('downloads');
+const linkButtonsEl = document.getElementById('linkButtons');
+const LINK_ICON =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 13v5.2c0 .9-.8 1.8-1.8 1.8H5.8C4.8 20 4 19.1 4 18.2V7.8C4 6.9 4.8 6 5.8 6H11"/></svg>';
 
 let entries = [];
 let modal = null;
@@ -381,6 +390,28 @@ async function confirmAdd() {
   }
 }
 
+/* ---------- link buttons ---------- */
+
+function renderLinks(links) {
+  const list = Array.isArray(links) ? links : [];
+  downloadsEl.classList.toggle('hidden', list.length === 0);
+  linkButtonsEl.innerHTML = list
+    .map(
+      (link) =>
+        `<button class="btn ghost link-btn" type="button" data-url="${esc(link.url)}" title="${esc(link.url)}">${LINK_ICON}<span>${esc(link.label)}</span></button>`,
+    )
+    .join('');
+}
+
+async function openLink(url) {
+  try {
+    const problem = await api.openLink(url);
+    if (problem) toast(problem, 'error');
+  } catch (err) {
+    toast(errorText(err), 'error');
+  }
+}
+
 /* ---------- settings and updates ---------- */
 
 function updateText(status) {
@@ -539,6 +570,10 @@ settingsOverlayEl.addEventListener('click', (event) => {
 autoUpdateToggle.addEventListener('click', toggleAutoUpdate);
 checkUpdateBtn.addEventListener('click', checkForUpdates);
 installUpdateBtn.addEventListener('click', installUpdate);
+linkButtonsEl.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-url]');
+  if (button) openLink(button.dataset.url);
+});
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
   if (modal) closeModal();
@@ -552,6 +587,11 @@ window.addEventListener('error', (event) => {
 async function init() {
   if (api.platform) document.documentElement.dataset.platform = api.platform;
   if (api.onUpdateStatus) api.onUpdateStatus(applyUpdateStatus);
+  try {
+    renderLinks(await api.getLinks());
+  } catch {
+    renderLinks([]);
+  }
   try {
     const info = await api.getSettings();
     if (info?.settings) settings = info.settings;

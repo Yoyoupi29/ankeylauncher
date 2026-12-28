@@ -14,6 +14,7 @@ Built with Electron: HTML, CSS and JavaScript.
 - If an `.exe` was moved or deleted, the card shows **Missing** and **Play** is disabled.
 - The library is saved as JSON after each change: `%APPDATA%\Ankey Launcher\library.json`.
 - **Settings** (the gear button in the top bar) has the **Update automatically** switch and a **Check for updates** button. See [Updates](#updates).
+- The **Download your game here** bar has two link buttons. Each button opens its site in your browser.
 - The settings are saved as JSON: `%APPDATA%\Ankey Launcher\settings.json`.
 
 ## Run it on Windows
@@ -64,6 +65,22 @@ Ankey Launcher updates itself from the GitHub Releases page (the repo set in `bu
 2. Push the change. The workflow builds `AnkeyLauncher-Setup-0.4.0.exe` and `latest.yml`, and puts both on the **latest** release (or on a `v0.4.0` release if you push a tag).
 3. Installed apps with `0.3.0` find the `0.4.0` release on their next start and update to it. Apps with the same version do not update, because `latest.yml` has the same version.
 
+## Change the download links
+
+Open `lib/links.js`. The `LINKS` list at the top has two entries:
+
+```js
+const LINKS = [
+  { label: 'Steam', url: 'https://store.steampowered.com/' },
+  { label: 'Epic Games Store', url: 'https://store.epicgames.com/' },
+];
+```
+
+- `label` is the text on the button.
+- `url` is the site that opens in your browser. It must start with `https://` or `http://`.
+
+Add or remove entries to change how many buttons you see. Start the app again after the change. For the installed app, build a new installer.
+
 ## Run the tests
 
 ```
@@ -77,5 +94,6 @@ npm test
 - `lib/scan.js` - finds `.exe` files in a folder
 - `lib/settings.js` - reads and writes `settings.json` (the update switch)
 - `lib/updater.js` - checks GitHub Releases, downloads a new version, installs it
+- `lib/links.js` - the two download link buttons shown in the app
 - `app/` - the window: `index.html`, `styles.css`, `renderer.js`
 - `test/scan.test.js`, `test/settings.test.js` - tests for the `.exe` scan and the settings file

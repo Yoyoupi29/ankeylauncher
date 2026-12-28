@@ -7,6 +7,7 @@ const { spawn } = require('node:child_process');
 const { scanExes, defaultName } = require('./lib/scan');
 const { readSettings, writeSettings } = require('./lib/settings');
 const { createUpdater } = require('./lib/updater');
+const { getLinks, isAllowedLink } = require('./lib/links');
 
 let mainWindow = null;
 let updater = null;
@@ -157,6 +158,19 @@ function registerIpc() {
     const dir = String(folder);
     if (!fs.existsSync(dir)) return 'That folder was not found.';
     return shell.openPath(dir);
+  });
+
+  ipcMain.handle('links:get', () => getLinks());
+
+  ipcMain.handle('app:open-link', async (_event, url) => {
+    const target = String(url);
+    if (!isAllowedLink(target)) return 'That link is not in the link list.';
+    try {
+      await shell.openExternal(target);
+      return '';
+    } catch (error) {
+      return error.message || 'Could not open the link.';
+    }
   });
 
   ipcMain.handle('settings:get', () => ({
